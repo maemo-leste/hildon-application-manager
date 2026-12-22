@@ -920,7 +920,9 @@ run_service_now (HamUpdatesStatusMenuItem *self)
   last_update = load_last_update_time ();
   interval = ham_updates_get_interval (priv->updates);
 
-  LOG ("now = %d, last update = %d, interval = %d", now, last_update, interval);
+  LOG ("now = %" G_GINT64_FORMAT ", last update = %" G_GINT64_FORMAT
+       ", interval = %" G_GINT64_FORMAT,
+       (gint64) now, (gint64) last_update, (gint64) interval);
   if ((now - last_update > interval) || should_force_check_for_updates (self))
     {
       LOG ("we haven't checked for updates since long time ago");

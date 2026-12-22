@@ -4106,25 +4106,25 @@ grab_focus_on_map (GtkWidget *widget)
 void
 save_last_update_time (time_t t)
 {
-  char *text = g_strdup_printf ("%d", t);
+  char *text = g_strdup_printf ("%" G_GINT64_FORMAT, (gint64)t);
   xexp *x = xexp_text_new ("time", text);
   g_free (text);
   user_file_write_xexp (UFILE_LAST_UPDATE, x);
   xexp_free (x);
 }
 
-int
+time_t
 load_last_update_time ()
 {
-  int t = 0;
+  time_t t = 0;
   xexp *x = user_file_read_xexp (UFILE_LAST_UPDATE);
   if (x && xexp_is_text (x) && xexp_is (x, "time"))
-    t = xexp_text_as_int (x);
+    t = (time_t) g_ascii_strtoll (xexp_text (x), NULL, 10);
   xexp_free (x);
   return t;
 }
 
-int
+time_t
 last_domain_modification_time ()
 {
   struct stat dmndir;
@@ -4139,7 +4139,10 @@ gboolean
 is_package_cache_updated ()
 {
   GConfClient *conf;
-  int last_update, interval;
+  time_t last_update;
+  time_t interval;
+  time_t interval_secs;
+  time_t now;
 
   /* Check the LAST_UPDATE timstamp */
   conf = gconf_client_get_default ();
@@ -4151,11 +4154,13 @@ is_package_cache_updated ()
   if (interval <= 0)
     interval = UPNO_DEFAULT_CHECK_INTERVAL;
 
-  if (interval > INT_MAX / 60 || last_update > INT_MAX - interval * 60)
-    return TRUE;
+  interval_secs = interval * 60;
+  now = time (NULL);
 
-  if (last_update + interval * 60 < time (NULL)
-      || last_update < last_domain_modification_time ())
+  if (now > last_update && now - last_update > interval_secs)
+    return FALSE;
+
+  if (last_update < last_domain_modification_time ())
     return FALSE;
 
   return TRUE;

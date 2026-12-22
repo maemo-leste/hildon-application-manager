@@ -49,7 +49,7 @@ save_last_update_time (time_t t)
   gchar *text;
   xexp *x;
 
-  text = g_strdup_printf ("%d", t);
+  text = g_strdup_printf ("%" G_GINT64_FORMAT, (gint64)t);
   x = xexp_text_new ("time", text);
   g_free (text);
   user_file_write_xexp (UFILE_LAST_UPDATE, x);
@@ -59,12 +59,12 @@ save_last_update_time (time_t t)
 time_t
 load_last_update_time ()
 {
-  int t = 0;
+  time_t t = 0;
   xexp *x = user_file_read_xexp (UFILE_LAST_UPDATE);
   if (x && xexp_is_text (x) && xexp_is (x, "time"))
-    t = xexp_text_as_int (x);
+    t = (time_t) g_ascii_strtoll (xexp_text (x), NULL, 10);
   xexp_free (x);
-  return (time_t) t;
+  return t;
 }
 
 void
