@@ -2382,6 +2382,49 @@ mark_for_install_1 (pkgCache::PkgIterator &pkg, int level)
 }
 
 static void
+fix_broken_packages ()
+{
+  AptWorkerCache *awc = AptWorkerCache::GetCurrent ();
+  pkgDepCache &cache = *(awc->cache);
+
+  bool something_changed;
+  do
+    {
+      something_changed = false;
+
+      for (pkgCache::PkgIterator pkg = cache.PkgBegin ();
+           !pkg.end (); pkg++)
+        {
+          if (pkg.CurrentVer ().end ())
+            continue;
+
+          pkgDepCache::StateCache &state = cache[pkg];
+          if (state.Mode != pkgDepCache::ModeKeep)
+            continue;
+
+          /* Only consider packages broken by this operation, not ones that
+             were already broken before we started.
+          */
+          if (!state.InstBroken () || state.NowBroken ())
+            continue;
+
+          pkgCache::VerIterator candidate = state.CandidateVerIter (cache);
+          if (candidate.end () || candidate == pkg.CurrentVer ())
+            continue;
+
+          DBG ("/fix broken reverse dep %s (%s -> %s)",
+               pkg.Name (), pkg.CurrentVer ().VerStr (), candidate.VerStr ());
+          mark_for_install_1 (pkg, 0);
+          something_changed = true;
+        }
+
+      if (something_changed)
+        fix_soft_packages ();
+    }
+  while (something_changed);
+}
+
+static void
 mark_for_install (pkgCache::PkgIterator &pkg)
 {
   DBG ("INSTALL %s", pkg.Name());
@@ -2415,6 +2458,7 @@ mark_for_install (pkgCache::PkgIterator &pkg)
   else
     {
       mark_for_install_1 (pkg, 0);
+      fix_broken_packages ();
       fix_soft_packages ();
     }
 }
