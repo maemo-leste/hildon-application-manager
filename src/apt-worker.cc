@@ -567,6 +567,9 @@ myCacheFile::Open (OpProgress &Progress, bool WithLock)
     return false;
   if (ReadPinFile(*Policy) == false)
     return false;
+
+  if (ReadPinDir(*Policy) == false)
+    return false;
   
 
   pkgSourceList List;
